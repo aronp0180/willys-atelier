@@ -1080,7 +1080,7 @@ function panel(){
       <button type="button" class="work${!photo?' on':''}" data-src="new"><span class="t" style="background:#f0ece3"></span>Nieuw, leeg doek</button>
       ${WORKS.concat(UPLOADS).map(w=>`<button type="button" class="work${S.src===w.id?' on':''}" data-src="${esc(w.id)}"><span class="t" style="background-image:url(${w.src})"></span>${esc(w.name)}</button>`).join('')}
       <button type="button" class="work" id="add-photo"><span class="t plus">+</span>Eigen foto</button></div></div>
-    <div><div class="lab">Formaat in cm</div><div class="chips">${SIZES.map(([a,b])=>`<button type="button" class="chip${(S.w===a&&S.h===b)||(S.w===b&&S.h===a)?' on':''}" data-size="${a}x${b}">${a} × ${b}</button>`).join('')}<button type="button" class="chip" id="rotate">Draai</button></div></div>`;
+    <div><div class="lab">Formaat in cm</div><div class="chips">${SIZES.map(([a,b])=>`<button type="button" class="chip${(S.w===a&&S.h===b)||(S.w===b&&S.h===a)?' on':''}" data-size="${a}x${b}">${S.w>S.h&&a!==b?b+' × '+a:a+' × '+b}</button>`).join('')}${S.w===S.h?'':`<button type="button" class="chip" id="rotate">Draai naar ${S.w>S.h?'staand':'liggend'}</button>`}</div>${S.w===S.h?'<p class="hint">Een vierkant doek kun je niet draaien. Kies een langwerpig formaat om staand of liggend te wisselen.</p>':''}</div>`;
     if(!photo) m=`<div><div class="lab">Aantal panelen</div>${chips('panels',[[1,'Eén doek'],[2,'Tweeluik'],[3,'Drieluik']])}</div>`;
     m+=`<div class="row"><button type="button" class="btn" id="reroll-all">Verras me met een heel nieuw doek</button></div>`;
   }
@@ -1172,18 +1172,20 @@ $('panel').addEventListener('click',e=>{
   const d=b.dataset;
   if(d.go){ setTab(d.go); return; }
   if(d.fcol){ S.frame.type='kleur'; S.frame.color=d.fcol; panel(); render(); syncQuote(); return; }
-  if(d.finish){ const f=d.finish; S.glow.on=f==='kleur'; if(f==='geen'||f==='kleur') S.gold.amt=0; else { S.gold.metal=f; if(S.gold.amt<=0) S.gold.amt=40; } S.qGoud=null; panel(); render(); syncQuote(); return; }
-  if(d.k){ let v=d.v; if(d.k==='panels') v=+v; set(d.k,v); if(d.k==='comp'){ S.fresh.vorm=true; if(isPhoto(S)&&S.photoForm<10) S.photoForm=55; } }
+  if(d.finish){ const f=d.finish; S.glow.on=f==='kleur'; if(f==='geen'||f==='kleur') S.gold.amt=0; else { S.gold.metal=f; if(S.gold.amt<=0) S.gold.amt=40; } if(f!=='geen'&&S.veins.n<=0&&S.gold.place!=='vlekken') S.veins.n=3; S.qGoud=null; panel(); render(); syncQuote(); return; }
+  if(d.k){ let v=d.v; if(d.k==='panels') v=+v; set(d.k,v); if(d.k==='tex.where'&&S.tex.type==='glad'&&v!=='vorm'&&v!=='overal'){ S.tex.type='paletmes'; if(S.tex.amt<50) S.tex.amt=70; toast('Structuur op Paletmes gezet, anders zie je niets'); }
+    if(d.k==='veins.type'&&S.veins.n<=0) S.veins.n=3;
+    if(d.k==='comp'){ S.fresh.vorm=true; if(isPhoto(S)&&S.photoForm<10) S.photoForm=55; } }
   else if(d.src){ S.src=d.src; S.drawn=[]; const w=srcInfo(d.src); if(w){ S.w=w.w; S.h=w.h; S.photoMix=0; cleanStart(); } else blankStart(); }
   else if(d.size){ const [a,b2]=d.size.split('x').map(Number); const land=S.w>S.h; S.w=land?Math.max(a,b2):Math.min(a,b2); S.h=land?Math.min(a,b2):Math.max(a,b2); }
   else if(d.pal){ const p=PALS[+d.pal]; S.palName=p[0]; S.pal={diep:p[1],basis:p[2],licht:p[3],accent:p[4]}; S.fresh.kleur=S.fresh.tex=S.fresh.vorm=true; if(isPhoto(S)&&S.photoMix<30) S.photoMix=100; }
   else if(d.wall){ S.scene.wall=d.wall; }
-  else if(d.draw){ startDraw(d.draw); return; }
+  else if(d.draw){ if(d.draw==='t'&&S.tex.type==='glad'){ S.tex.type='paletmes'; if(S.tex.amt<50) S.tex.amt=70; } startDraw(d.draw); return; }
   else if(b.id==='rotate'){ const t=S.w; S.w=S.h; S.h=t; S.drawn=[]; }
-  else if(b.id==='reroll'){ S.fresh.vorm=true; S.seed=newSeed(); S.veins.seed=newSeed(); S.gold.seed=newSeed(); S.drawn=[]; }
+  else if(b.id==='reroll'){ S.fresh.vorm=true; if(isPhoto(S)&&S.photoForm<10) S.photoForm=55; S.seed=newSeed(); S.veins.seed=newSeed(); S.gold.seed=newSeed(); S.drawn=[]; }
   else if(b.id==='reroll-all'){ surprise(); }
   else if(b.id==='__x'){ const p=PALS[Math.random()*PALS.length|0]; S.palName=p[0]; S.pal={diep:p[1],basis:p[2],licht:p[3],accent:p[4]}; S.comp=COMPS[Math.random()*COMPS.length|0].id; S.seed=newSeed(); S.veins.seed=newSeed(); S.gold.seed=newSeed(); S.veins.type=Math.random()<.5?'barst':'licht'; S.veins.n=1+(Math.random()*4|0); S.gold.amt=Math.random()<.3?0:20+(Math.random()*50|0); S.drawn=[]; }
-  else if(b.id==='veins-new'){ S.veins.seed=newSeed(); }
+  else if(b.id==='veins-new'){ S.veins.seed=newSeed(); if(S.veins.n<=0) S.veins.n=3; }
   else if(b.id==='gold-new'){ S.gold.seed=newSeed(); }
   else if(b.id==='drawn-clear'){ S.drawn=S.drawn.filter(d=>d.k==='t'); }
   else if(b.id==='tex-clear'){ S.drawn=S.drawn.filter(d=>d.k!=='t'); }
